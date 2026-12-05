@@ -105,60 +105,60 @@ local({
     else
       renv_ansify_default(text)
   }
-
+  
   renv_ansify_enabled <- function() {
-
+  
     override <- Sys.getenv("RENV_ANSIFY_ENABLED", unset = NA)
     if (!is.na(override))
       return(as.logical(override))
-
+  
     pane <- Sys.getenv("RSTUDIO_CHILD_PROCESS_PANE", unset = NA)
     if (identical(pane, "build"))
       return(FALSE)
-
+  
     testthat <- Sys.getenv("TESTTHAT", unset = "false")
     if (tolower(testthat) %in% "true")
       return(FALSE)
-
+  
     iderun <- Sys.getenv("R_CLI_HAS_HYPERLINK_IDE_RUN", unset = "false")
     if (tolower(iderun) %in% "false")
       return(FALSE)
-
+  
     TRUE
-
+  
   }
-
+  
   renv_ansify_default <- function(text) {
     text
   }
-
+  
   renv_ansify_enhanced <- function(text) {
-
+  
     # R help links
     pattern <- "`\\?(renv::(?:[^`])+)`"
     replacement <- "`\033]8;;x-r-help:\\1\a?\\1\033]8;;\a`"
     text <- gsub(pattern, replacement, text, perl = TRUE)
-
+  
     # runnable code
     pattern <- "`(renv::(?:[^`])+)`"
     replacement <- "`\033]8;;x-r-run:\\1\a\\1\033]8;;\a`"
     text <- gsub(pattern, replacement, text, perl = TRUE)
-
+  
     # return ansified text
     text
-
+  
   }
-
+  
   renv_ansify_init <- function() {
-
+  
     envir <- renv_envir_self()
     if (renv_ansify_enabled())
       assign("ansify", renv_ansify_enhanced, envir = envir)
     else
       assign("ansify", renv_ansify_default, envir = envir)
-
+  
   }
-
+  
   `%||%` <- function(x, y) {
     if (is.null(x)) y else x
   }
@@ -168,13 +168,13 @@ local({
     quiet <- getOption("renv.bootstrap.quiet", default = FALSE)
     if (quiet)
       return(invisible())
-
+  
     # also check for config environment variables that should suppress messages
     # https://github.com/rstudio/renv/issues/2214
     enabled <- Sys.getenv("RENV_CONFIG_STARTUP_QUIET", unset = NA)
     if (!is.na(enabled) && tolower(enabled) %in% c("true", "1"))
       return(invisible())
-
+  
     enabled <- Sys.getenv("RENV_CONFIG_SYNCHRONIZED_CHECK", unset = NA)
     if (!is.na(enabled) && tolower(enabled) %in% c("false", "0"))
       return(invisible())
@@ -203,21 +203,21 @@ local({
   }
   
   heredoc <- function(text, leave = 0) {
-
+  
     # remove leading, trailing whitespace
     trimmed <- gsub("^\\s*\\n|\\n\\s*$", "", text)
-
+  
     # split into lines
     lines <- strsplit(trimmed, "\n", fixed = TRUE)[[1L]]
-
+  
     # compute common indent
     indent <- regexpr("[^[:space:]]", lines)
     common <- min(setdiff(indent, -1L)) - leave
     text <- paste(substring(lines, common), collapse = "\n")
-
+  
     # substitute in ANSI links for executable renv code
     ansify(text)
-
+  
   }
   
   bootstrap <- function(version, library) {
@@ -225,10 +225,10 @@ local({
     friendly <- renv_bootstrap_version_friendly(version)
     section <- header(sprintf("Bootstrapping renv %s", friendly))
     catf(section)
-
+  
     # ensure the target library path exists; required for file.copy(..., recursive = TRUE)
     dir.create(library, showWarnings = FALSE, recursive = TRUE)
-
+  
     # try to install renv from cache
     md5 <- attr(version, "md5", exact = TRUE)
     if (length(md5)) {
@@ -289,11 +289,11 @@ local({
       keys <- substring(parts, 1L, idx - 1L)
       vals <- substring(parts, idx + 1L)
       names(vals) <- keys
-
+  
       # if we have a single unnamed repository, call it CRAN
       if (length(vals) == 1L && identical(keys, ""))
         names(vals) <- "CRAN"
-
+  
       return(vals)
   
     }
@@ -481,7 +481,7 @@ local({
   
         # build arguments for utils::available.packages() call
         args <- list(type = type, repos = repos)
-
+  
         # add custom headers if available -- note that
         # utils::available.packages() will pass this to download.file()
         if ("headers" %in% names(formals(utils::download.file))) {
@@ -489,7 +489,7 @@ local({
           if (length(headers) && is.character(headers))
             args$headers <- headers
         }
-
+  
         # retrieve package database
         db <- tryCatch(
           as.data.frame(
@@ -544,21 +544,21 @@ local({
   }
   
   renv_bootstrap_find <- function(version) {
-
+  
     path <- renv_bootstrap_find_cache(version)
     if (length(path) && file.exists(path)) {
       catf("- Using renv %s from global package cache", version)
       return(path)
     }
-
+  
   }
-
+  
   renv_bootstrap_find_cache <- function(version) {
-
+  
     md5 <- attr(version, "md5", exact = TRUE)
     if (is.null(md5))
       return()
-
+  
     # infer path to renv cache
     cache <- Sys.getenv("RENV_PATHS_CACHE", unset = "")
     if (!nzchar(cache)) {
@@ -566,7 +566,7 @@ local({
       if (!is.na(root))
         cache <- file.path(root, "cache")
     }
-
+  
     if (!nzchar(cache)) {
       tools <- asNamespace("tools")
       if (is.function(tools$R_user_dir)) {
@@ -574,7 +574,7 @@ local({
         cache <- file.path(root, "cache")
       }
     }
-
+  
     # start completing path to cache
     file.path(
       cache,
@@ -585,9 +585,9 @@ local({
       md5,
       "renv"
     )
-
+  
   }
-
+  
   renv_bootstrap_download_tarball <- function(version) {
   
     # if the user has provided the path to a tarball via
@@ -627,7 +627,7 @@ local({
         return(envval)
     }
   }
-
+  
   renv_bootstrap_download_github <- function(version) {
   
     enabled <- Sys.getenv("RENV_BOOTSTRAP_FROM_GITHUB", unset = "TRUE")
@@ -638,7 +638,7 @@ local({
     token <- renv_bootstrap_github_token()
     if (is.null(token))
       token <- ""
-
+  
     if (nzchar(Sys.which("curl")) && nzchar(token)) {
       fmt <- "--location --fail --header \"Authorization: token %s\""
       extra <- sprintf(fmt, token)
@@ -723,11 +723,11 @@ local({
         NULL
       }
     )
-
+  
   }
-
+  
   renv_bootstrap_git_extract_sha1_tar_impl <- function(bundle) {
-
+  
     # open the bundle for reading
     # We use gzcon for everything because (from ?gzcon)
     # > Reading from a connection which does not supply a 'gzip' magic
@@ -746,7 +746,7 @@ local({
     } else {
       NULL
     }
-
+  
   }
   
   renv_bootstrap_install <- function(version, tarball, library) {
@@ -789,13 +789,13 @@ local({
   
     # read version component
     version <- Sys.getenv("RENV_PATHS_VERSION", unset = "R-%v")
-
+  
     # expand placeholders
     placeholders <- list(
       list("%v", format(getRversion()[1, 1:2])),
       list("%V", format(getRversion()[1, 1:3]))
     )
-
+  
     for (placeholder in placeholders)
       version <- gsub(placeholder[[1L]], placeholder[[2L]], version, fixed = TRUE)
   
@@ -807,13 +807,13 @@ local({
   
     if (devel)
       version <- paste(version, R.version[["svn rev"]], sep = "-r")
-
+  
     version
-
+  
   }
-
+  
   renv_bootstrap_platform_prefix <- function() {
-
+  
     # construct version prefix
     version <- renv_bootstrap_platform_prefix_default()
   
@@ -841,7 +841,7 @@ local({
     auto <- Sys.getenv("RENV_PATHS_PREFIX_AUTO", unset = NA)
     if (is.na(auto) && getRversion() >= "4.4.0")
       auto <- "TRUE"
-
+  
     if (auto %in% c("TRUE", "True", "true", "1"))
       return(renv_bootstrap_platform_prefix_auto())
   
@@ -1057,14 +1057,14 @@ local({
   }
   
   renv_bootstrap_validate_version_dev <- function(version, description) {
-
+  
     expected <- description[["RemoteSha"]]
     if (!is.character(expected))
       return(FALSE)
-
+  
     pattern <- sprintf("^\\Q%s\\E", version)
     grepl(pattern, expected, perl = TRUE)
-
+  
   }
   
   renv_bootstrap_validate_version_release <- function(version, description) {
@@ -1261,7 +1261,7 @@ local({
       }
     )
   }
-
+  
   renv_bootstrap_run_impl <- function(project, libpath, version) {
   
     # perform bootstrap
@@ -1285,13 +1285,13 @@ local({
     warning(paste(msg, collapse = "\n"), call. = FALSE)
   
   }
-
+  
   renv_bootstrap_cache_version <- function() {
     # NOTE: users should normally not override the cache version;
     # this is provided just to make testing easier
     Sys.getenv("RENV_CACHE_VERSION", unset = "v5")
   }
-
+  
   renv_bootstrap_cache_version_previous <- function() {
     version <- renv_bootstrap_cache_version()
     number <- as.integer(substring(version, 2L))
@@ -1352,35 +1352,35 @@ local({
     )
   
   }
-
+  
   renv_json_read_envir <- function() {
-
+  
     envir <- new.env(parent = emptyenv())
-
+  
     envir[["+"]] <- `+`
     envir[["-"]] <- `-`
-
+  
     envir[["object"]] <- function(...) {
       result <- list(...)
       names(result) <- as.character(names(result))
       result
     }
-
+  
     envir[["array"]] <- list
-
+  
     envir[["true"]]  <- TRUE
     envir[["false"]] <- FALSE
     envir[["null"]]  <- NULL
-
+  
     envir
-
+  
   }
-
+  
   renv_json_read_remap <- function(object, patterns) {
-
+  
     # repair names if necessary
     if (!is.null(names(object))) {
-
+  
       nms <- names(object)
       for (pattern in patterns)
         nms <- gsub(pattern[[2L]], pattern[[1L]], nms, fixed = TRUE)
@@ -1423,13 +1423,13 @@ local({
   
     # evaluate in safe environment
     result <- eval(json, envir = renv_json_read_envir())
-
+  
     # fix up strings if necessary -- do so only with reversible patterns
     patterns <- Filter(function(pattern) pattern[[3L]], patterns)
     renv_json_read_remap(result, patterns)
   
   }
-
+  
 
   # load the renv profile, if any
   renv_bootstrap_profile_load(project)
